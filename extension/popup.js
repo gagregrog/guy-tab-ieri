@@ -55,6 +55,30 @@ async function groupAllTabs(host, api) {
 }
 
 function render(groups, settings = {}) {
+  const api = typeof browser !== 'undefined' ? browser : chrome;
+  const globalCheck = document.getElementById('auto-group-all');
+  const refreshChecks = [];
+  globalCheck.checked = settings.autoGroupAll === true;
+  globalCheck.disabled = !(api.storage?.local && api.tabs.group && api.tabGroups?.query && api.tabGroups?.update);
+  globalCheck.addEventListener('change', async () => {
+    const previous = settings.autoGroupAll === true;
+    settings.autoGroupAll = globalCheck.checked;
+    globalCheck.disabled = true;
+    refreshChecks.forEach(refresh => refresh());
+    try {
+      await api.storage.local.set({ autoGroupAll: settings.autoGroupAll });
+      document.getElementById('status').textContent = settings.autoGroupAll
+        ? 'Auto grouping enabled for every domain.'
+        : 'Auto grouping now follows your per-domain settings.';
+    } catch (error) {
+      settings.autoGroupAll = previous;
+      globalCheck.checked = previous;
+      document.getElementById('status').textContent = `Auto group: ${error.message}`;
+    } finally {
+      globalCheck.disabled = false;
+      refreshChecks.forEach(refresh => refresh());
+    }
+  });
   const list = document.getElementById('host-list');
   const sorted = sortedHosts(groups);
   if (sorted.length === 0) {
@@ -83,10 +107,16 @@ function render(groups, settings = {}) {
     const autoCheck = document.createElement('input');
     autoCheck.type = 'checkbox';
     const preferenceKey = `autoGroup:${host}`;
-    autoCheck.checked = settings[preferenceKey] === true;
     const canAutoGroup = !!api.storage?.local && host !== 'chrome & system pages' &&
       !!(api.tabs.group && api.tabGroups?.query && api.tabGroups?.update);
-    autoCheck.disabled = !canAutoGroup;
+    let saving = false;
+    const refreshCheck = () => {
+      autoLabel.hidden = settings.autoGroupAll === true;
+      autoCheck.checked = (canAutoGroup && settings.autoGroupAll === true) || settings[preferenceKey] === true;
+      autoCheck.disabled = !canAutoGroup || saving || settings.autoGroupAll === true;
+    };
+    refreshChecks.push(refreshCheck);
+    refreshCheck();
     autoCheck.setAttribute('aria-label', `Auto group ${host}`);
     autoLabel.title = canAutoGroup
       ? `Automatically group tabs from ${host} in each window; pinned tabs stay pinned.`
@@ -94,16 +124,19 @@ function render(groups, settings = {}) {
     autoLabel.append(autoCheck, document.createTextNode('Auto group'));
     autoCheck.addEventListener('change', async () => {
       const enabled = autoCheck.checked;
+      saving = true;
       autoCheck.disabled = true;
       try {
         await api.storage.local.set({ [preferenceKey]: enabled });
+        settings[preferenceKey] = enabled;
         document.getElementById('status').textContent =
           `Auto grouping ${enabled ? 'enabled' : 'disabled'} for ${host}.`;
       } catch (error) {
         autoCheck.checked = !enabled;
         document.getElementById('status').textContent = `Auto group: ${error.message}`;
       } finally {
-        autoCheck.disabled = !canAutoGroup;
+        saving = false;
+        refreshCheck();
       }
     });
 
@@ -239,7 +272,7 @@ if (typeof chrome !== 'undefined' && chrome.tabs) {
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Tab') return;
-      const buttons = Array.from(document.querySelectorAll('#host-list button:not(:disabled), #host-list input:not(:disabled)'));
+      const buttons = Array.from(document.querySelectorAll('#auto-group-all:not(:disabled), #host-list button:not(:disabled), #host-list input:not(:disabled)'));
       if (buttons.length === 0) return;
       const first = buttons[0];
       const last = buttons[buttons.length - 1];

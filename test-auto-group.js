@@ -27,7 +27,7 @@ async function main() {
       query: async ({ windowId }) => [...groups.values()].filter(g => g.windowId === windowId),
       update: async (id, change) => Object.assign(groups.get(id), change),
     },
-    storage: { local: { get: async key => ({ [key]: settings[key] }) }, onChanged: event() },
+    storage: { local: { get: async keys => Object.fromEntries(keys.map(key => [key, settings[key]])) }, onChanged: event() },
     runtime: { onStartup: event(), onInstalled: event() },
   };
   let worker = createAutoGrouper(api);
@@ -83,6 +83,23 @@ async function main() {
   add(10, 'https://example.com/');
   await worker.idle();
   assert.equal(tabs.get(10).groupId, tabs.get(9).groupId, 'preference survives restart');
+  settings.autoGroupAll = true;
+  settings['autoGroup:other.com'] = false;
+  api.storage.onChanged.emit({ autoGroupAll: { newValue: true } }, 'local');
+  await worker.idle();
+  assert.notEqual(tabs.get(6).groupId, -1, 'global enable groups existing opted-out domains');
+  add(11, 'https://new-domain.com/');
+  add(12, 'about:blank');
+  await worker.idle();
+  assert.notEqual(tabs.get(11).groupId, -1, 'global enable groups new domains');
+  assert.equal(tabs.get(12).groupId, -1);
+  assert.equal(tabs.get(4).groupId, -1, 'global enable preserves pinned tabs');
+  settings.autoGroupAll = false;
+  add(13, 'https://other.com/');
+  add(14, 'https://example.com/');
+  await worker.idle();
+  assert.equal(tabs.get(13).groupId, -1, 'disabling global restores per-domain opt-out');
+  assert.notEqual(tabs.get(14).groupId, -1, 'per-domain opt-in remains saved');
   console.log('PASS: auto grouping handles concurrent opens, delayed URLs, opt-in, pinned tabs, windows, cleanup/recreation, and restarts');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

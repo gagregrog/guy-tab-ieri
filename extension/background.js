@@ -23,8 +23,8 @@ function createAutoGrouper(api) {
     const host = tabHostname(tab);
     if (!host || tab.pinned) return;
     const key = AUTO_GROUP_PREFIX + host;
-    const settings = await api.storage.local.get(key);
-    if (settings[key] !== true) return;
+    const settings = await api.storage.local.get([key, 'autoGroupAll']);
+    if (settings.autoGroupAll !== true && settings[key] !== true) return;
     const groups = await api.tabGroups.query({ windowId: tab.windowId });
     const existing = groups.find(group => group.title === host);
     if (existing && tab.groupId === existing.id) return;
@@ -53,7 +53,7 @@ function createAutoGrouper(api) {
   api.tabs.onAttached.addListener(id => { scheduleTab(id); });
   api.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && Object.entries(changes).some(([key, value]) =>
-      key.startsWith(AUTO_GROUP_PREFIX) && value.newValue === true)) reconcile();
+      (key === 'autoGroupAll' || key.startsWith(AUTO_GROUP_PREFIX)) && value.newValue === true)) reconcile();
   });
   api.runtime.onStartup.addListener(() => { reconcile(); });
   api.runtime.onInstalled.addListener(() => { reconcile(); });

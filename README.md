@@ -16,6 +16,8 @@ Click **Group** beside a hostname to gather its unpinned tabs in the current win
 
 Check **Auto group** beside a hostname to automatically group its existing and future unpinned tabs. The preference is saved across browser restarts and applies separately in each window, including when a tab navigates to that hostname. Unchecking stops automatic grouping and leaves existing groups intact. Closing the last tab removes the native group; opening that hostname again recreates it if Auto group is still enabled. Subdomains have separate preferences. This requires native tab-group support (desktop Chrome 121+ or Firefox 142+ for this extension); Arc's folders are not supported by this feature.
 
+**Auto group all** in the upper-left corner enables automatic grouping for every hostname, including existing tabs and new domains. Individual checkboxes are hidden while it is on. Turning it off restores your saved per-domain choices; existing groups stay in place. Pinned tabs and system pages remain excluded.
+
 ## Project Structure
 
 ```

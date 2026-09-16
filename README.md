@@ -53,10 +53,10 @@ The extension reloads automatically when you edit source files and click the ref
 ### Load in Firefox (temporary)
 
 1. Run `./build-ff.sh` to generate the Firefox package
-2. Go to `about:debugging` → **This Firefox**, then click **Load Temporary Add-on**
+2. Go to `about:debugging` and click **This Firefox** in the sidebar (or open `about:debugging#/runtime/this-firefox` directly), then click **Load Temporary Add-on**
 3. Select the generated `guy-tab-ieri.xpi`
 
-This persists until Firefox restarts.
+This persists until Firefox restarts. No signing or security-setting changes are needed. After editing the source, run `./build-ff.sh` again and load the rebuilt `.xpi` through **Load Temporary Add-on**. Use the generated package for Firefox; the source `extension/manifest.json` is configured for Chrome.
 
 ## Building & Distributing
 
@@ -66,9 +66,19 @@ This persists until Firefox restarts.
 ./build-ff.sh
 ```
 
-Produces `guy-tab-ieri.xpi` (requires Python 3). Rebuild after source changes before reloading in Firefox.
+Produces an unsigned `guy-tab-ieri.xpi` (requires Python 3). Rebuild after source changes before reloading in Firefox.
 
 Both browsers use Manifest V3 and the same JavaScript. Chrome loads `extension/manifest.json` with `background.service_worker`. The Firefox build applies `firefox-manifest.json` to replace that configuration with `background.scripts` and add the Firefox add-on metadata. It never modifies the Chrome source manifest.
+
+### Uploading a new Firefox release
+
+1. Increase `version` in `extension/manifest.json` above the last uploaded version. Keep the add-on ID in `firefox-manifest.json` unchanged.
+2. Run `./build-ff.sh` and temporarily test the generated `guy-tab-ieri.xpi` using the steps above.
+3. Open the [Mozilla Developer Hub](https://addons.mozilla.org/developers/), select the existing add-on, and upload the `.xpi` as a new version.
+4. Complete validation and submission. For self-distribution, download Mozilla's **signed `.xpi`** from the submitted version's page once it is available.
+5. Attach that signed file to the project's GitHub release. The locally built, unsigned file is for testing and submission; distribute the signed download from Mozilla.
+
+See [Mozilla's submission instructions](https://extensionworkshop.com/documentation/publish/submitting-an-add-on/) for the upload and signing process.
 
 ### Installing the signed release (recommended)
 
@@ -80,13 +90,7 @@ Download the latest `.xpi` from the [GitHub Releases](../../releases) page. Beca
 
 The extension will persist across Firefox restarts without any configuration changes.
 
-### Installing an unsigned build
-
-To install permanently on Firefox with signing disabled:
-
-1. In Firefox, go to `about:config` and set `xpinstall.signatures.required` to `false`
-2. Go to `about:addons` → gear icon → **Install Add-on From File**
-3. Select `guy-tab-ieri.xpi`
+For unsigned local builds, use the temporary-install workflow above. Normal Firefox releases require signing for permanent installation.
 
 ### Chrome (sharing with a coworker)
 

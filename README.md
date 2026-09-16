@@ -8,6 +8,8 @@ A cross-browser extension (Chrome/Firefox) that lets you close all tabs from the
 
 Click the extension icon in your toolbar. The popup lists every hostname open in the current window, sorted by tab count. Click **Close All** next to a host to close all its tabs immediately.
 
+You can also open the popup with **Ctrl+Shift+Y** (**Command+Shift+Y** on macOS). The popup shows the currently assigned shortcut, including any customization in your browser's extension shortcut settings.
+
 System pages (`chrome://`, `about:`, `file://`, etc.) are grouped under **chrome & system pages** and can be closed the same way.
 
 ## Project Structure

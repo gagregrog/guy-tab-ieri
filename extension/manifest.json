@@ -10,8 +10,8 @@
   "commands": {
     "_execute_action": {
       "suggested_key": {
-        "mac": "Command+Alt+T",
-        "default": "Ctrl+Alt+T"
+        "mac": "Command+Shift+Y",
+        "default": "Ctrl+Shift+Y"
       },
       "description": "Open Guy Tab-ieri"
     }

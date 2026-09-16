@@ -146,6 +146,11 @@ function checkEmpty() {
 
 if (typeof chrome !== 'undefined' && chrome.tabs) {
   document.addEventListener('DOMContentLoaded', () => {
+    chrome.commands.getAll((commands) => {
+      const action = commands.find(command => command.name === '_execute_action');
+      document.getElementById('shortcut-hint').textContent = action?.shortcut || '';
+    });
+
     chrome.tabs.query({ currentWindow: true }, (tabs) => {
       render(groupTabsByHost(tabs));
     });

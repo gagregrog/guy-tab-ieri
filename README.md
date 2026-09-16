@@ -6,11 +6,13 @@ A cross-browser extension (Chrome/Firefox) that lets you close all tabs from the
 
 ## Usage
 
-Click the extension icon in your toolbar. The popup lists every hostname open in the current window, sorted by tab count. Click **Close All** next to a host to close all its tabs immediately.
+Click the extension icon in your toolbar. The popup lists every hostname open in the current window, sorted by tab count. Click **Close** next to a host to close all its tabs immediately.
 
 You can also open the popup with **Ctrl+Shift+Y** (**Command+Shift+Y** on macOS). The popup shows the currently assigned shortcut, including any customization in your browser's extension shortcut settings.
 
 System pages (`chrome://`, `about:`, `file://`, etc.) are grouped under **chrome & system pages** and can be closed the same way.
+
+Click **Group** beside a hostname to gather its unpinned tabs in the current window into a native tab group named after that hostname. Collapse or expand the group using the browser's tab bar. An existing group with that name is reused; tabs in other groups are moved into it. Pinned tabs stay pinned, and subdomains stay separate. System pages cannot be grouped with Group all. Browsers without the tab-group API show an unsupported message.
 
 ## Project Structure
 
@@ -29,6 +31,7 @@ test.js          Unit tests (Node.js)
 
 ```bash
 node test.js
+node test-group-all.js
 ```
 
 ### Load in Chrome (unpacked)

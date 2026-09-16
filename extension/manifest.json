@@ -3,7 +3,7 @@
   "name": "Guy Tab-ieri",
   "version": "1.0.0",
   "description": "Close all tabs on the same host",
-  "permissions": ["tabs"],
+  "permissions": ["tabs", "tabGroups"],
   "icons": {
     "128": "icon.png"
   },

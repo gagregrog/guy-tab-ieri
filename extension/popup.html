@@ -5,9 +5,9 @@
   <style>
     body {
       position: relative;
-      width: 400px;
+      width: 500px;
       min-width: 280px;
-      max-width: 400px;
+      max-width: 500px;
       min-height: 200px;
       box-sizing: border-box;
       font-family: sans-serif;
@@ -96,6 +96,7 @@
 
     /* ── Button ── */
     button {
+      flex-shrink: 0;
       margin-left: 8px;
       padding: 4px 0;
       width: 90px;
@@ -111,6 +112,9 @@
     }
     button:hover { box-shadow: 0 0 8px #ff4500; }
     button:active { box-shadow: 0 0 4px #ff4500; transform: scale(0.97); }
+    button:disabled { opacity: 0.5; cursor: default; }
+    #status { font-size: 12px; padding: 8px 10px; }
+    #status:empty { display: none; }
 
     /* ── Shortcut hint ── */
     #shortcut-hint {
@@ -148,6 +152,7 @@
     <h1>FLAVORTOWN</h1>
   </div>
   <div id="host-list"></div>
+  <div id="status" role="status" aria-live="polite"></div>
   <script src="popup.js"></script>
 </body>
 </html>

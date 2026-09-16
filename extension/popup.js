@@ -29,6 +29,31 @@ function hostnameIcon(hostname) {
   return Math.abs(hash) % 36;
 }
 
+async function groupAllTabs(host, api) {
+  if (!api.tabs.group || !api.tabGroups?.query || !api.tabGroups?.update) {
+    throw new Error('Tab groups are not supported in this browser.');
+  }
+  // Query again so closed, navigated, or newly opened tabs are handled correctly.
+  const tabs = await api.tabs.query({ currentWindow: true });
+  const matching = tabs.filter(tab => {
+    try {
+      const url = new URL(tab.url);
+      return ['http:', 'https:'].includes(url.protocol) && url.hostname === host;
+    } catch { return false; }
+  });
+  const eligible = matching.filter(tab => !tab.pinned);
+  if (!eligible.length) throw new Error('No unpinned tabs to group for this host.');
+  const windowId = eligible[0].windowId;
+  const groups = await api.tabGroups.query({ windowId });
+  const existing = groups.find(group => group.title === host);
+  const options = { tabIds: eligible.map(tab => tab.id) };
+  if (existing) options.groupId = existing.id;
+  else options.createProperties = { windowId };
+  const groupId = await api.tabs.group(options);
+  await api.tabGroups.update(groupId, { title: host });
+  return { count: eligible.length, skipped: matching.length - eligible.length };
+}
+
 function render(groups) {
   const list = document.getElementById('host-list');
   const sorted = sortedHosts(groups);
@@ -50,9 +75,33 @@ function render(groups) {
     span.textContent = `${host} (${tabObjects.length} tab${tabObjects.length === 1 ? '' : 's'})`;
 
     const btn = document.createElement('button');
-    btn.textContent = 'Close All';
+    btn.textContent = 'Close';
+
+    const groupBtn = document.createElement('button');
+    groupBtn.textContent = 'Group';
+    groupBtn.title = `Group unpinned tabs from ${host}`;
+    groupBtn.disabled = host === 'chrome & system pages';
+    if (groupBtn.disabled) groupBtn.title = 'Group all is available for website tabs.';
+    groupBtn.addEventListener('click', async () => {
+      groupBtn.disabled = true;
+      btn.disabled = true;
+      const status = document.getElementById('status');
+      status.textContent = '';
+      try {
+        const api = typeof browser !== 'undefined' ? browser : chrome;
+        const result = await groupAllTabs(host, api);
+        status.textContent = `Grouped ${result.count} tabs under ${host}.` +
+          (result.skipped ? ` Left ${result.skipped} pinned tabs in place.` : '');
+      } catch (error) {
+        status.textContent = `Group all: ${error.message}`;
+      } finally {
+        groupBtn.disabled = false;
+        btn.disabled = false;
+      }
+    });
 
     function handleCloseAll() {
+      groupBtn.disabled = true;
       const ids = tabObjects.map(t => t.id);
       const sortedByIndex = [...tabObjects].sort((a, b) => a.index - b.index);
 
@@ -90,7 +139,7 @@ function render(groups) {
         row.style.transition = '';
         row.style.pointerEvents = '';
         btn.style.background = '';
-        btn.textContent = 'Close All';
+        btn.textContent = 'Close';
         btn.removeEventListener('click', handleUndo);
         btn.addEventListener('click', handleCloseAll);
         // Recreate tabs in the background and update tabObjects with new IDs
@@ -101,6 +150,7 @@ function render(groups) {
         function recreate(i) {
           if (i >= sortedByIndex.length) {
             tabObjects.splice(0, tabObjects.length, ...newTabObjects);
+            groupBtn.disabled = host === 'chrome & system pages';
             return;
           }
           chrome.tabs.create({ url: sortedByIndex[i].url, active: false, index: sortedByIndex[i].index }, (newTab) => {
@@ -116,6 +166,7 @@ function render(groups) {
 
     row.appendChild(icon);
     row.appendChild(span);
+    row.appendChild(groupBtn);
     row.appendChild(btn);
     list.appendChild(row);
   }
@@ -157,7 +208,7 @@ if (typeof chrome !== 'undefined' && chrome.tabs) {
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Tab') return;
-      const buttons = Array.from(document.querySelectorAll('#host-list button'));
+      const buttons = Array.from(document.querySelectorAll('#host-list button:not(:disabled)'));
       if (buttons.length === 0) return;
       const first = buttons[0];
       const last = buttons[buttons.length - 1];
@@ -173,5 +224,5 @@ if (typeof chrome !== 'undefined' && chrome.tabs) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { groupTabsByHost, sortedHosts, hostnameIcon };
+  module.exports = { groupTabsByHost, sortedHosts, hostnameIcon, groupAllTabs };
 }

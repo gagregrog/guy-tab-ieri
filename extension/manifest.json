@@ -3,7 +3,11 @@
   "name": "Guy Tab-ieri",
   "version": "1.0.0",
   "description": "Close all tabs on the same host",
-  "permissions": ["tabs", "tabGroups"],
+  "permissions": [
+    "tabs",
+    "tabGroups",
+    "storage"
+  ],
   "icons": {
     "128": "icon.png"
   },
@@ -28,8 +32,17 @@
       "id": "{3c084cc6-051b-4a77-8ea3-573eb532f4f0}",
       "strict_min_version": "142.0",
       "data_collection_permissions": {
-        "required": ["none"]
+        "required": [
+          "none"
+        ]
       }
     }
+  },
+  "minimum_chrome_version": "121",
+  "background": {
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
   }
 }

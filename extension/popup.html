@@ -5,9 +5,9 @@
   <style>
     body {
       position: relative;
-      width: 500px;
+      width: 600px;
       min-width: 280px;
-      max-width: 500px;
+      max-width: 600px;
       min-height: 200px;
       box-sizing: border-box;
       font-family: sans-serif;
@@ -78,6 +78,7 @@
     .row:last-child { border-bottom: none; }
 
     .host {
+      min-width: 0;
       flex: 1;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -113,6 +114,8 @@
     button:hover { box-shadow: 0 0 8px #ff4500; }
     button:active { box-shadow: 0 0 4px #ff4500; transform: scale(0.97); }
     button:disabled { opacity: 0.5; cursor: default; }
+    .auto-group { display: flex; align-items: center; gap: 3px; margin-left: 8px; font-size: 11px; white-space: nowrap; }
+    .auto-group input { accent-color: #ff8c00; }
     #status { font-size: 12px; padding: 8px 10px; }
     #status:empty { display: none; }
 

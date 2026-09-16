@@ -54,7 +54,7 @@ async function groupAllTabs(host, api) {
   return { count: eligible.length, skipped: matching.length - eligible.length };
 }
 
-function render(groups) {
+function render(groups, settings = {}) {
   const list = document.getElementById('host-list');
   const sorted = sortedHosts(groups);
   if (sorted.length === 0) {
@@ -76,6 +76,36 @@ function render(groups) {
 
     const btn = document.createElement('button');
     btn.textContent = 'Close';
+
+    const api = typeof browser !== 'undefined' ? browser : chrome;
+    const autoLabel = document.createElement('label');
+    autoLabel.className = 'auto-group';
+    const autoCheck = document.createElement('input');
+    autoCheck.type = 'checkbox';
+    const preferenceKey = `autoGroup:${host}`;
+    autoCheck.checked = settings[preferenceKey] === true;
+    const canAutoGroup = !!api.storage?.local && host !== 'chrome & system pages' &&
+      !!(api.tabs.group && api.tabGroups?.query && api.tabGroups?.update);
+    autoCheck.disabled = !canAutoGroup;
+    autoCheck.setAttribute('aria-label', `Auto group ${host}`);
+    autoLabel.title = canAutoGroup
+      ? `Automatically group tabs from ${host} in each window; pinned tabs stay pinned.`
+      : 'Auto grouping requires storage permission and native tab-group support. Reload the extension after updating.';
+    autoLabel.append(autoCheck, document.createTextNode('Auto group'));
+    autoCheck.addEventListener('change', async () => {
+      const enabled = autoCheck.checked;
+      autoCheck.disabled = true;
+      try {
+        await api.storage.local.set({ [preferenceKey]: enabled });
+        document.getElementById('status').textContent =
+          `Auto grouping ${enabled ? 'enabled' : 'disabled'} for ${host}.`;
+      } catch (error) {
+        autoCheck.checked = !enabled;
+        document.getElementById('status').textContent = `Auto group: ${error.message}`;
+      } finally {
+        autoCheck.disabled = !canAutoGroup;
+      }
+    });
 
     const groupBtn = document.createElement('button');
     groupBtn.textContent = 'Group';
@@ -166,6 +196,7 @@ function render(groups) {
 
     row.appendChild(icon);
     row.appendChild(span);
+    row.appendChild(autoLabel);
     row.appendChild(groupBtn);
     row.appendChild(btn);
     list.appendChild(row);
@@ -196,19 +227,19 @@ function checkEmpty() {
 }
 
 if (typeof chrome !== 'undefined' && chrome.tabs) {
-  document.addEventListener('DOMContentLoaded', () => {
-    chrome.commands.getAll((commands) => {
-      const action = commands.find(command => command.name === '_execute_action');
-      document.getElementById('shortcut-hint').textContent = action?.shortcut || '';
-    });
-
-    chrome.tabs.query({ currentWindow: true }, (tabs) => {
-      render(groupTabsByHost(tabs));
-    });
+  document.addEventListener('DOMContentLoaded', async () => {
+    const api = typeof browser !== 'undefined' ? browser : chrome;
+    // Shortcut decoration must never prevent the tab list from loading.
+    try {
+      chrome.commands?.getAll((commands) => {
+        const action = commands?.find(command => command.name === '_execute_action');
+        document.getElementById('shortcut-hint').textContent = action?.shortcut || '';
+      });
+    } catch { /* The tab list remains usable without a shortcut hint. */ }
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Tab') return;
-      const buttons = Array.from(document.querySelectorAll('#host-list button:not(:disabled)'));
+      const buttons = Array.from(document.querySelectorAll('#host-list button:not(:disabled), #host-list input:not(:disabled)'));
       if (buttons.length === 0) return;
       const first = buttons[0];
       const last = buttons[buttons.length - 1];
@@ -220,6 +251,22 @@ if (typeof chrome !== 'undefined' && chrome.tabs) {
         first.focus();
       }
     });
+
+    let settings = {};
+    let storageError = '';
+    try {
+      if (!api.storage?.local) throw new Error('Storage permission is unavailable');
+      settings = await api.storage.local.get(null);
+    } catch (error) {
+      storageError = `Auto group settings unavailable. Reload the extension from your browser's extensions page. ${error.message}`;
+    }
+    try {
+      const tabs = await api.tabs.query({ currentWindow: true });
+      render(groupTabsByHost(tabs), settings);
+      document.getElementById('status').textContent = storageError;
+    } catch (error) {
+      document.getElementById('status').textContent = `Could not load tabs: ${error.message}`;
+    }
   });
 }
 

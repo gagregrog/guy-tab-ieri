@@ -14,6 +14,8 @@ System pages (`chrome://`, `about:`, `file://`, etc.) are grouped under **chrome
 
 Click **Group** beside a hostname to gather its unpinned tabs in the current window into a native tab group named after that hostname. Collapse or expand the group using the browser's tab bar. An existing group with that name is reused; tabs in other groups are moved into it. Pinned tabs stay pinned, and subdomains stay separate. System pages cannot be grouped with Group all. Browsers without the tab-group API show an unsupported message.
 
+Check **Auto group** beside a hostname to automatically group its existing and future unpinned tabs. The preference is saved across browser restarts and applies separately in each window, including when a tab navigates to that hostname. Unchecking stops automatic grouping and leaves existing groups intact. Closing the last tab removes the native group; opening that hostname again recreates it if Auto group is still enabled. Subdomains have separate preferences. This requires native tab-group support (desktop Chrome 121+ or Firefox 142+ for this extension); Arc's folders are not supported by this feature.
+
 ## Project Structure
 
 ```
@@ -21,6 +23,7 @@ extension/       Extension source files (load this directory in Chrome)
   manifest.json
   popup.html
   popup.js
+  background.js    Watches tabs for saved auto-group preferences
 build-ff.sh         Packages the extension into guy-tab-ieri.xpi (Firefox)
 test.js          Unit tests (Node.js)
 ```
@@ -32,6 +35,7 @@ test.js          Unit tests (Node.js)
 ```bash
 node test.js
 node test-group-all.js
+node test-auto-group.js
 ```
 
 ### Load in Chrome (unpacked)

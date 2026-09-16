@@ -1,0 +1,88 @@
+const assert = require('node:assert/strict');
+const { createAutoGrouper } = require('./extension/background.js');
+const event = () => {
+  const listeners = [];
+  return { addListener: fn => listeners.push(fn), emit: (...args) => listeners.forEach(fn => fn(...args)) };
+};
+async function main() {
+  const settings = { 'autoGroup:example.com': true };
+  const tabs = new Map();
+  const groups = new Map();
+  let nextGroup = 0;
+  let groupCalls = 0;
+  const api = {
+    tabs: {
+      onCreated: event(), onUpdated: event(), onAttached: event(),
+      get: async id => { if (!tabs.has(id)) throw new Error('Closed'); return { ...tabs.get(id) }; },
+      query: async () => [...tabs.values()],
+      group: async options => {
+        groupCalls++;
+        const id = options.groupId ?? ++nextGroup;
+        if (!groups.has(id)) groups.set(id, { id, windowId: options.createProperties.windowId });
+        for (const tabId of options.tabIds) tabs.get(tabId).groupId = id;
+        return id;
+      },
+    },
+    tabGroups: {
+      query: async ({ windowId }) => [...groups.values()].filter(g => g.windowId === windowId),
+      update: async (id, change) => Object.assign(groups.get(id), change),
+    },
+    storage: { local: { get: async key => ({ [key]: settings[key] }) }, onChanged: event() },
+    runtime: { onStartup: event(), onInstalled: event() },
+  };
+  let worker = createAutoGrouper(api);
+  function add(id, url, extra = {}) {
+    const tab = { id, url, windowId: 1, groupId: -1, ...extra };
+    tabs.set(id, tab);
+    api.tabs.onCreated.emit(tab);
+  }
+  add(1, 'https://example.com/a');
+  add(2, 'https://example.com/b');
+  await worker.idle();
+  assert.equal(groups.size, 1, 'simultaneous tabs reuse one group');
+  assert.equal(tabs.get(1).groupId, tabs.get(2).groupId);
+  add(3, 'about:blank');
+  await worker.idle();
+  tabs.get(3).url = 'https://example.com/c';
+  api.tabs.onUpdated.emit(3, { url: tabs.get(3).url });
+  await worker.idle();
+  assert.equal(tabs.get(3).groupId, tabs.get(1).groupId, 'late URL joins group');
+  const calls = groupCalls;
+  api.tabs.onUpdated.emit(3, { status: 'complete' });
+  api.tabs.onUpdated.emit(3, { groupId: tabs.get(3).groupId });
+  await worker.idle();
+  assert.equal(groupCalls, calls, 'already grouped tabs do not loop');
+  add(4, 'https://example.com/', { pinned: true });
+  add(5, 'https://sub.example.com/');
+  add(6, 'https://other.com/');
+  add(7, 'https://example.com/', { windowId: 2 });
+  await worker.idle();
+  for (const id of [4, 5, 6]) assert.equal(tabs.get(id).groupId, -1);
+  assert.notEqual(tabs.get(7).groupId, tabs.get(1).groupId, 'windows remain separate');
+  settings['autoGroup:example.com'] = false;
+  add(8, 'https://example.com/');
+  await worker.idle();
+  assert.equal(tabs.get(8).groupId, -1, 'disabled domain remains untouched');
+  settings['autoGroup:example.com'] = true;
+  api.storage.onChanged.emit({ 'autoGroup:example.com': { newValue: true } }, 'local');
+  await worker.idle();
+  assert.equal(tabs.get(8).groupId, tabs.get(1).groupId, 'enabling includes existing tabs');
+  await worker.scheduleTab(999); // Closed before queued work ran.
+  const oldGroup = tabs.get(1).groupId;
+  for (const [id, tab] of tabs) if (tab.groupId === oldGroup) tabs.delete(id);
+  groups.delete(oldGroup); // Native browser behavior when the last tab closes.
+  add(9, 'https://example.com/');
+  await worker.idle();
+  assert.notEqual(tabs.get(9).groupId, oldGroup, 'recreates deleted group without stale IDs');
+  // Simulate a background restart: listeners and queue are new, storage persists.
+  for (const name of ['onCreated', 'onUpdated', 'onAttached']) api.tabs[name] = event();
+  api.storage.onChanged = event();
+  api.runtime.onStartup = event();
+  api.runtime.onInstalled = event();
+  worker = createAutoGrouper(api);
+  add(10, 'https://example.com/');
+  await worker.idle();
+  assert.equal(tabs.get(10).groupId, tabs.get(9).groupId, 'preference survives restart');
+  console.log('PASS: auto grouping handles concurrent opens, delayed URLs, opt-in, pinned tabs, windows, cleanup/recreation, and restarts');
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

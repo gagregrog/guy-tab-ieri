@@ -25,6 +25,7 @@ extension/       Extension source files (load this directory in Chrome)
   popup.js
   background.js    Watches tabs for saved auto-group preferences
 build-ff.sh         Packages the extension into guy-tab-ieri.xpi (Firefox)
+firefox-manifest.json  Firefox-specific manifest overrides used by the build
 test.js          Unit tests (Node.js)
 ```
 
@@ -36,6 +37,7 @@ test.js          Unit tests (Node.js)
 node test.js
 node test-group-all.js
 node test-auto-group.js
+node test-popup-startup.js
 ```
 
 ### Load in Chrome (unpacked)
@@ -48,9 +50,9 @@ The extension reloads automatically when you edit source files and click the ref
 
 ### Load in Firefox (temporary)
 
-1. Go to `about:debugging` → **This Firefox**
-2. Click **Load Temporary Add-on**
-3. Select any file inside the `extension/` directory (e.g. `manifest.json`)
+1. Run `./build-ff.sh` to generate the Firefox package
+2. Go to `about:debugging` → **This Firefox**, then click **Load Temporary Add-on**
+3. Select the generated `guy-tab-ieri.xpi`
 
 This persists until Firefox restarts.
 
@@ -62,7 +64,9 @@ This persists until Firefox restarts.
 ./build-ff.sh
 ```
 
-Produces `guy-tab-ieri.xpi`.
+Produces `guy-tab-ieri.xpi` (requires Python 3). Rebuild after source changes before reloading in Firefox.
+
+Both browsers use Manifest V3 and the same JavaScript. Chrome loads `extension/manifest.json` with `background.service_worker`. The Firefox build applies `firefox-manifest.json` to replace that configuration with `background.scripts` and add the Firefox add-on metadata. It never modifies the Chrome source manifest.
 
 ### Installing the signed release (recommended)
 

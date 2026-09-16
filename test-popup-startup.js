@@ -29,7 +29,7 @@ async function openPopup(storage, commands) {
   await handlers.DOMContentLoaded();
   assert.equal(nodes['host-list'].children.length, 1, 'tab row renders');
   const row = nodes['host-list'].children[0];
-  assert.equal(row.children[1].textContent, 'example.com (1 tab)');
+  assert.equal(row.children[1].textContent, '(1) example.com');
   return { nodes, label: row.children[2], checkbox: row.children[2].children[0] };
 }
 (async () => {

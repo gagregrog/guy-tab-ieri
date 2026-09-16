@@ -96,7 +96,7 @@ function render(groups, settings = {}) {
 
     const span = document.createElement('span');
     span.className = 'host';
-    span.textContent = `${host} (${tabObjects.length} tab${tabObjects.length === 1 ? '' : 's'})`;
+    span.textContent = `(${tabObjects.length}) ${host}`;
 
     const btn = document.createElement('button');
     btn.textContent = 'Close';

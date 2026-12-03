@@ -10,22 +10,28 @@ async function main() {
   const groups = new Map();
   let nextGroup = 0;
   let groupCalls = 0;
+  let dissolveSingleTabGroups = false;
   const api = {
     tabs: {
       onCreated: event(), onUpdated: event(), onAttached: event(),
       get: async id => { if (!tabs.has(id)) throw new Error('Closed'); return { ...tabs.get(id) }; },
-      query: async () => [...tabs.values()],
+      query: async ({ windowId } = {}) => [...tabs.values()].filter(t => windowId === undefined || t.windowId === windowId),
       group: async options => {
         groupCalls++;
         const id = options.groupId ?? ++nextGroup;
         if (!groups.has(id)) groups.set(id, { id, windowId: options.createProperties.windowId });
         for (const tabId of options.tabIds) tabs.get(tabId).groupId = id;
+        const members = [...tabs.values()].filter(t => t.groupId === id);
+        if (dissolveSingleTabGroups && members.length < 2) { // Vivaldi tab stacks.
+          members.forEach(t => { t.groupId = -1; });
+          groups.delete(id);
+        }
         return id;
       },
     },
     tabGroups: {
       query: async ({ windowId }) => [...groups.values()].filter(g => g.windowId === windowId),
-      update: async (id, change) => Object.assign(groups.get(id), change),
+      update: async (id, change) => Object.assign(groups.get(id) ?? { id, windowId: -1 }, change),
     },
     storage: { local: { get: async keys => Object.fromEntries(keys.map(key => [key, settings[key]])) }, onChanged: event() },
     runtime: { onStartup: event(), onInstalled: event() },
@@ -100,6 +106,15 @@ async function main() {
   await worker.idle();
   assert.equal(tabs.get(13).groupId, -1, 'disabling global restores per-domain opt-out');
   assert.notEqual(tabs.get(14).groupId, -1, 'per-domain opt-in remains saved');
-  console.log('PASS: auto grouping handles concurrent opens, delayed URLs, opt-in, pinned tabs, windows, cleanup/recreation, and restarts');
+  dissolveSingleTabGroups = true;
+  settings['autoGroup:vivaldi.com'] = true;
+  add(15, 'https://vivaldi.com/a');
+  await worker.idle();
+  assert.equal(tabs.get(15).groupId, -1, 'Vivaldi drops a one-tab stack');
+  add(16, 'https://vivaldi.com/b');
+  await worker.idle();
+  assert.notEqual(tabs.get(15).groupId, -1, 'second tab stacks with the first');
+  assert.equal(tabs.get(15).groupId, tabs.get(16).groupId);
+  console.log('PASS: auto grouping handles concurrent opens, delayed URLs, opt-in, pinned tabs, windows, cleanup/recreation, restarts, and Vivaldi stacks');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

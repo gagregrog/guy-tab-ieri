@@ -30,7 +30,17 @@ function createAutoGrouper(api) {
     if (existing && tab.groupId === existing.id) return;
     const options = { tabIds: [id] };
     if (existing) options.groupId = existing.id;
-    else options.createProperties = { windowId: tab.windowId };
+    else {
+      // Vivaldi dissolves a one-tab group at once, so a new group must take
+      // the host's ungrouped tabs with it.
+      const peers = await api.tabs.query({ windowId: tab.windowId });
+      for (const peer of peers) {
+        if (peer.id !== id && !peer.pinned && peer.groupId === -1 && tabHostname(peer) === host) {
+          options.tabIds.push(peer.id);
+        }
+      }
+      options.createProperties = { windowId: tab.windowId };
+    }
     const groupId = await api.tabs.group(options);
     await api.tabGroups.update(groupId, { title: host });
   }

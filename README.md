@@ -1,5 +1,27 @@
 # guy-tab-ieri
 
+> [!WARNING]
+> **guy-tab-ieri is deprecated.** It gets no more features or fixes. Its features now live in the Domains panel of [Tabscope](https://github.com/gagregrog/tabscope), a tab finder for Chrome, Brave and other Chromium browsers, and Firefox. Migrate to Tabscope.
+
+## Migrating to Tabscope
+
+1. Install Tabscope from its [releases](https://github.com/gagregrog/tabscope/releases). The [Tabscope README](https://github.com/gagregrog/tabscope#install) explains the steps for each browser.
+2. Turn on auto grouping again in Tabscope. Your guy-tab-ieri choices don't carry over.
+3. Remove guy-tab-ieri. If both extensions auto group, they move the same tabs.
+
+Open the Tabscope finder with **Ctrl+Shift+F** on macOS (**Alt+Shift+F** on Windows and Linux), then press **^g** to open the Domains panel. It lists your open tabs by hostname, in every window:
+
+| guy-tab-ieri | Tabscope Domains panel |
+| --- | --- |
+| **Group** | **⏎** or click the domain. Press it again to ungroup. |
+| **Auto group** checkbox | **^a** on the domain |
+| **Auto group all** | **Auto group every domain** on Tabscope's settings page (**^,**). While it is on, **^a** excludes a domain. |
+| **Close** | **^d**. **^z** reopens the tabs within 10 seconds. |
+
+Tabscope's settings page lists your auto grouped and excluded domains, and reports what each change did to your tabs.
+
+The rest of this README documents guy-tab-ieri.
+
 ![Demo](demo.gif)
 
 A cross-browser extension (Chrome/Firefox) that lets you close all tabs from the same hostname in one click, themed to Guy Fieri.
